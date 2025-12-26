@@ -2,11 +2,13 @@
 
 Generates authentic V.34 modem handshake audio based on ITU-T specifications. Produces a stereo WAV file with the calling modem on the left channel and answering modem on the right.
 
-Unlike a simple recording, this tool synthesizes the physical layer signals bit-by-bit, employing the exact scrambler polynomials, differential encoders, and pulse-shaping techniques defined in the official telecommunications specifications.
+Synthesizes the physical layer signals bit-by-bit, employing the exact scrambler polynomials, differential encoders, and pulse-shaping techniques defined in the official telecommunications specifications.
 
 ## 🎧 Listen and Visualize
 *   **[v34_modem_handshake.wav](v34_modem_handshake.wav)**: The resulting synthesized audio (Stereo: Left=Call, Right=Answer).
-*   **[v34_modem_handshake_spectrogram.png](v34_modem_handshake_spectrogram.png)**: A high-resolution spectrogram showing the distinct frequency shifts and probing "combs."
+
+![V.34 Modem Handshake Spectrogram](v34_modem_handshake_spectrogram.png?raw=true)
+*Spectrogram showing ANSam trellis, probing "combs" and scrambled training sequences (Red = Calling modem, Teal = Answering modem)*
 
 ## Features
 
