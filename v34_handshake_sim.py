@@ -153,7 +153,7 @@ class HandshakeConfig:
     data_duration_s: float = 2.0
 
     # Retrain
-    num_retrains: int = 1
+    num_retrains: int = 2
     retrain_type: str = "full"         # "full" = Phase 2+, "short" = Phase 3+
     retrain_trn_symbols: int = 3000
     time_before_retrain_s: float = 2.0
@@ -918,27 +918,32 @@ class HandshakeSimulator:
         cfg = self.cfg
         line = self.line
 
-        # --- Pre-connect: dialing ---
-        # Answerer generates dial tone (heard by caller)
-        dialtone = self.dsp.gen_dialtone(cfg.dialtone_pre, cfg.vol_dialtone)
-        self.answerer.clock = 0.0
-        self.answerer._emit(SignalType.DIALTONE, dialtone)
-
-        # Caller dials DTMF
+        # --- Pre-connect ---
+        # 1) Caller picks up, hears dial tone from the network
         self.caller.clock = 0.0
+        self.answerer.clock = 0.0
+        dialtone = self.dsp.gen_dialtone(cfg.dialtone_pre, cfg.vol_dialtone)
+        self.answerer._emit(SignalType.DIALTONE, dialtone)
+        # Caller is silent during dial tone
+        self.caller._emit_silence(cfg.dialtone_pre)
+
+        # 2) Caller dials DTMF digits (dial tone stops when first digit pressed)
         self.caller.run_dialing()
+        # Network side is silent during DTMF
+        self.answerer._emit_silence(self.caller.clock - self.answerer.clock)
 
-        # --- Ringing ---
-        ring_start = self.caller.clock + 0.1  # small gap after dialing
-        # Caller hears silence during ring
-        self.caller._emit_silence(0.1)
+        # 3) Post-dial pause before ringback
+        post_dial_pause = 1.5
+        self.caller._emit_silence(post_dial_pause)
+        self.answerer._emit_silence(post_dial_pause)
 
-        # Answerer generates ringback
+        # 4) Ringback — caller hears it, answerer generates it
+        ring_start = self.answerer.clock
         self.answerer.run_ringing(ring_start)
 
-        # Caller waits through the ring period
+        # Caller waits (hears ringback on ans channel) through the ring period
         ring_total = (cfg.ring_on_s + cfg.ring_off_s) * cfg.num_rings + cfg.post_ring_silence_s
-        self.caller.run_wait_for_answer(ring_total + 0.1)
+        self.caller.run_wait_for_answer(ring_total)
 
         # --- Phase 1: V.8 ---
         # Answerer picks up → sends ANSam
@@ -1145,7 +1150,7 @@ def main():
                    help="Output WAV filename (default: v34_sim_handshake.wav)")
     p.add_argument("--line-delay", type=float, default=25.0,
                    help="One-way line delay in ms (default: 25)")
-    p.add_argument("--retrains", type=int, default=1,
+    p.add_argument("--retrains", type=int, default=2,
                    help="Number of retrains (default: 1)")
     p.add_argument("--retrain-type", choices=["full", "short"], default="full",
                    help="Retrain type: full (Phase 2+) or short (Phase 3+)")
